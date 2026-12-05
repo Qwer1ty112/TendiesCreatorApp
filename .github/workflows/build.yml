@@ -1,0 +1,51 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: |
+          cat << 'EOF' > project.yml
+          name: TendiesCreator
+          options:
+            bundleIdPrefix: com.custom
+          targets:
+            TendiesCreator:
+              type: application
+              platform: iOS
+              deploymentTarget: "15.0"
+              sources:
+                - TendiesCreatorApp.swift
+                - ContentView.swift
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.custom.tendiescreator
+                  INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  CODE_SIGNING_ALLOWED: NO
+          EOF
+          xcodegen generate
+      - run: |
+          xcodebuild -project TendiesCreator.xcodeproj \
+            -scheme TendiesCreator \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO
+      - run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/TendiesCreator.app Payload/
+          zip -r TendiesCreator.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TendiesCreator-iOS15
+          path: TendiesCreator.ipa
