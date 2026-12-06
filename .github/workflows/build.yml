@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -26,10 +26,15 @@ jobs:
                 - ContentView.swift
               settings:
                 base:
+                  SWIFT_VERSION: "5.0"
                   PRODUCT_BUNDLE_IDENTIFIER: com.custom.tendiescreator
                   INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
                   INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  CODE_SIGN_STYLE: Manual
+                  CODE_SIGN_IDENTITY: ""
+                  CODE_SIGNING_REQUIRED: NO
                   CODE_SIGNING_ALLOWED: NO
+                  DEVELOPMENT_TEAM: ""
           EOF
           xcodegen generate
       - run: |
@@ -38,9 +43,10 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
       - run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/TendiesCreator.app Payload/
