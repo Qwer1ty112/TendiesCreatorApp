@@ -1,4 +1,5 @@
-temporaryDirectory.appendingPathComponent(UUID().uuidString)
+let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let desc = dir.appendingPathComponent("Descriptors/\(UUID().uuidString)")
         try? fm.createDirectory(at: desc, withIntermediateDirectories: true)
         let mov = desc.appendingPathComponent("wallpaper.mov")
