@@ -1,10 +1,5 @@
 name: Build IPA
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: macos-latest
@@ -12,42 +7,42 @@ jobs:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - run: |
+          cat << 'EOF' > Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+            <key>CFBundleIdentifier</key><string>com.custom.tendiescreator</string>
+            <key>CFBundleName</key><string>TendiesCreator</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>CFBundleVersion</key><string>1</string>
+            <key>UILaunchScreen</key><dict/>
+          </dict>
+          </plist>
+          EOF
           cat << 'EOF' > project.yml
           name: TendiesCreator
-          options:
-            bundleIdPrefix: com.custom
           targets:
             TendiesCreator:
               type: application
               platform: iOS
               deploymentTarget: "15.0"
-              sources:
-                - TendiesCreatorApp.swift
-                - ContentView.swift
+              sources: [TendiesCreatorApp.swift, ContentView.swift]
+              info:
+                path: Info.plist
               settings:
                 base:
                   SWIFT_VERSION: "5.0"
-                  PRODUCT_BUNDLE_IDENTIFIER: com.custom.tendiescreator
-                  INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
                   CODE_SIGN_STYLE: Manual
                   CODE_SIGN_IDENTITY: ""
                   CODE_SIGNING_REQUIRED: NO
                   CODE_SIGNING_ALLOWED: NO
-                  DEVELOPMENT_TEAM: ""
           EOF
           xcodegen generate
       - run: |
-          xcodebuild -project TendiesCreator.xcodeproj \
-            -scheme TendiesCreator \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-      - run: |
+          xcodebuild -project TendiesCreator.xcodeproj -scheme TendiesCreator -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/TendiesCreator.app Payload/
           zip -r TendiesCreator.ipa Payload
